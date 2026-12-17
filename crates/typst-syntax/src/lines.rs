@@ -190,7 +190,7 @@ impl Lines<String> {
         while !old.is_char_boundary(old.len() - suffix)
             || !new.is_char_boundary(new.len() - suffix)
         {
-            suffix += 1;
+            suffix -= 1;
         }
 
         Some((prefix, suffix))
@@ -284,6 +284,7 @@ fn len_utf16(string: &str) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Source;
 
     const TEST: &str = "ä\tcde\nf💛g\r\nhi\rjkl";
 
@@ -402,5 +403,24 @@ mod tests {
 
         // Test removing everything.
         test(TEST, 0..21, "", "");
+    }
+
+    #[test]
+    fn test_unicode_replacement() {
+        let mut source = Source::detached("é");
+
+        // Test replacing `é` with `©`.
+        source.replace("©");
+        assert_eq!(source.text(), "©");
+
+        // Test replacing `©` with `₩`.
+        source.replace("₩");
+        assert_eq!(source.text(), "₩");
+
+        // Test replacing same-length CJK text whose last characters share
+        // their final UTF-8 byte.
+        source.replace("底牌\n");
+        source.replace("边界\n");
+        assert_eq!(source.text(), "边界\n");
     }
 }
